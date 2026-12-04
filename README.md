@@ -8,8 +8,10 @@ first reader is a coding agent, so every finding says what to write instead, com
 compiler's own machine shape, and is only reported when the linter can prove it.
 
 ```
-hirsel-lint check [DIR | FILE.hirsel ...] [--json] [--fix [--maybe]] [--production]
+hirsel-lint check [DIR | FILE.hirsel ...] [--fix [--maybe]] [--production]
                   [--only RULE,..] [--skip RULE,..]
+                  [--format human|compact|json] [--color auto|always|never]
+                  [--snippets | --no-snippets]
 hirsel-lint why NAME | MODULE.NAME [DIR]
 hirsel-lint explain RULE
 hirsel-lint rules [--json]
@@ -83,9 +85,25 @@ it is unreachable too.
 
 ## Output
 
-`--json` prints one document: `findings` in the shape of the compiler's diagnostics
-(`rule`, `message`, `primary`, `causal`, `fixes` as edits with `applicability`), plus `help`,
-per-rule `counts`, and `unparsed`, the files the parser refused and nothing was reported in.
+`check` prints for whoever is reading. On a terminal the format is `human`: colour, and the
+source line under each finding with the span underlined. Through a pipe, or when an agent or
+CI runs the command, it is `compact`: location, rule, message and help, no colour.
+
+```
+app/main.hirsel:10:4: DEAD-1 function `orphan` is never referenced
+  help: delete it; if a tool reaches it by name, add `// hirsel-lint: allow DEAD-1 -- <what reaches it>` above it
+```
+
+The choice is made in this order: a flag (`--format`, `--color`, `--snippets`,
+`--no-snippets`); for colour, `NO_COLOR` and `TERM=dumb`, then `CLICOLOR_FORCE` and
+`FORCE_COLOR`; a variable an agent or CI sets (`CLAUDECODE`, `CURSOR_AGENT`, `GEMINI_CLI`,
+`AI_AGENT`, `CI`), which selects `compact` even on a terminal; and last whether stdout is a
+terminal. To page the human form, pass `--format human --color always` and pipe to `less -R`.
+
+`--format json` (or `--json`) prints one document: `findings` in the shape of the compiler's
+diagnostics (`rule`, `message`, `primary`, `causal`, `fixes` as edits with `applicability`),
+plus `help`, per-rule `counts`, and `unparsed`, the files the parser refused and nothing was
+reported in.
 
 ## Installing
 
@@ -97,7 +115,7 @@ nix run github:Ascending-AI/hirsel-lint -- check .
 
 ```nix
 {
-  inputs.hirsel-lint.url = "github:Ascending-AI/hirsel-lint/v0.2.1";
+  inputs.hirsel-lint.url = "github:Ascending-AI/hirsel-lint/v0.3.0";
 
   outputs = { nixpkgs, hirsel-lint, ... }: {
     devShells.x86_64-linux.default = nixpkgs.legacyPackages.x86_64-linux.mkShell {
@@ -108,12 +126,12 @@ nix run github:Ascending-AI/hirsel-lint -- check .
 ```
 
 The flake also exports `overlays.default`, which adds `pkgs.hirsel-lint`. In `devenv.yaml`,
-add `hirsel-lint: { url: github:Ascending-AI/hirsel-lint/v0.2.1 }` under `inputs` and use
+add `hirsel-lint: { url: github:Ascending-AI/hirsel-lint/v0.3.0 }` under `inputs` and use
 `inputs.hirsel-lint.packages.${pkgs.stdenv.hostPlatform.system}.default` in `packages`.
 
 Each [release](https://github.com/Ascending-AI/hirsel-lint/releases) carries a static binary
 for Linux x86_64 and aarch64 and a binary for macOS arm64, each with a SHA-256 file. With
-Cargo: `cargo install --locked --git https://github.com/Ascending-AI/hirsel-lint --tag v0.2.1`.
+Cargo: `cargo install --locked --git https://github.com/Ascending-AI/hirsel-lint --tag v0.3.0`.
 
 ## Building
 

@@ -113,23 +113,4 @@ impl Finding {
         });
         self
     }
-    /// One line an agent can act on without opening the file.
-    pub fn render(&self) -> String {
-        let mut out = format!(
-            "{}:{}:{}: {} {}\n  help: {}",
-            self.primary.module,
-            self.primary.line,
-            self.primary.column,
-            self.rule,
-            self.message,
-            self.help
-        );
-        for causal in &self.causal {
-            out.push_str(&format!(
-                "\n  {}: {}:{}:{}",
-                causal.role, causal.site.module, causal.site.line, causal.site.column
-            ));
-        }
-        out
-    }
 }

@@ -4,6 +4,7 @@ pub mod diag;
 pub mod fix;
 pub mod lints;
 pub mod manifest;
+pub mod output;
 pub mod project;
 pub mod rules;
 pub mod source;
