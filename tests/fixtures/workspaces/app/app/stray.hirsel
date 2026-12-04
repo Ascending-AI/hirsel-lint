@@ -1,0 +1,2 @@
+//~ DEAD-3
+fn never_compiled() {}

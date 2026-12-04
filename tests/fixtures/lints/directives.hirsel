@@ -1,0 +1,13 @@
+fn widths(n: u64) -> u64 {
+  // hirsel-lint: allow LIT-1 -- the table shows each width on purpose
+  let a: u64 = 1u64
+  let b: u64 = 2u64 // hirsel-lint: allow LIT-1 -- trailing form
+  // hirsel-lint: allow LIT-1 -- nothing below repeats a type //~ SUP-2
+  let c: u64 = 3
+  let d: u64 = 4 // hirsel-lint: allow OP-1 -- stale //~ SUP-2
+  // hirsel-lint: allow LIT-1 //~ SUP-1
+  // hirsel-lint: allow NOPE-9 -- no such rule //~ SUP-1
+  // hirsel-lint: deny LIT-1 -- not a verb it knows //~ SUP-1
+  // hirsel-lint: allow SUP-2 -- directives cannot allow directives //~ SUP-1
+  a + b + c + d + n
+}

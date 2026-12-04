@@ -1,0 +1,10 @@
+fn tally(mut s: Stats, mut xs: List[u64]) {
+  let mut n: u64 = 0
+  n = n + 1 //~ OP-1
+  s.total = s.total * (n + 2) //~ OP-1
+  n = n << 1 //~ OP-1
+  n = 1 + n
+  n = n - 1 - 2
+  n = s.total + 1
+  xs[0] = xs[0] + 1
+}

@@ -1,0 +1,25 @@
+pub fn main(out: Stdout) {
+  util.used()
+  reached()
+  util.split_across_files()
+  helpers.math.double(2)
+  let template = "call util.templated() from generated source"
+}
+
+fn orphan() {} //~ DEAD-1
+
+fn cycle_a() { cycle_b() } //~ DEAD-1
+fn cycle_b() { cycle_a() } //~ DEAD-1
+
+fn recursive(n: u64) -> u64 { recursive(n) } //~ DEAD-1
+
+// hirsel-lint: allow DEAD-1 -- the deploy script calls it through `hirsel run`
+fn kept_by_directive() { kept_helper() }
+fn kept_helper() {}
+
+// hirsel-lint: allow DEAD-1 -- main already reaches it //~ SUP-2
+fn reached() {}
+
+fn calls_reached() { reached() } //~ DEAD-1
+
+pub fn uses_reached_too(out: Stdout) { main(out) } //~ DEAD-1

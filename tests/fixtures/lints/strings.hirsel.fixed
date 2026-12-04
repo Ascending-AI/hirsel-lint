@@ -1,0 +1,7 @@
+fn greet(name: String) -> String {
+  let a = "ada" //~ STR-1
+  let b = string.from(name)
+  let c = string.from("n=\(1u8)")
+  let d = text.from("ada")
+  reply(403, "forbidden") //~ STR-1
+}

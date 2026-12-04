@@ -1,0 +1,102 @@
+# hirsel-lint
+
+Dead code analysis and idiom lints for Hirsel workspaces.
+
+The compiler checks every definition and reports nothing about the ones nobody calls, and it
+accepts idioms a model has carried over from other languages. `hirsel-lint` covers both. Its
+first reader is a coding agent, so every finding says what to write instead, comes in the
+compiler's own machine shape, and is only reported when the linter can prove it.
+
+```
+hirsel-lint check [DIR | FILE.hirsel ...] [--json] [--fix [--maybe]] [--production]
+                  [--only RULE,..] [--skip RULE,..]
+hirsel-lint why NAME | MODULE.NAME [DIR]
+hirsel-lint explain RULE
+hirsel-lint rules [--json]
+```
+
+`DIR` is a workspace or package directory holding `hirsel.hcfg`. Named files are linted
+without a manifest, so the `DEAD` rules do not run on them. Exit status is 0 for no findings,
+1 for findings and 2 when the request could not be carried out, as `hirsel check` exits.
+
+## Rules
+
+| Rule | Reports | Fix |
+| --- | --- | --- |
+| `DEAD-1` | a function, constant or type no root of the workspace reaches | maybe |
+| `DEAD-2` | a definition reached only from tests (`--production`) | none |
+| `DEAD-3` | a `.hirsel` file no manifest lists | none |
+| `LIT-1` | a numeric type suffix where an expected type already fixes the type | safe |
+| `STR-1` | `string.from("..")` of a literal, which is already a `String` | maybe |
+| `OP-1` | `q = q op e`, which is `q op= e` | safe |
+| `SUP-1` | a lint directive that is malformed or gives no reason | none |
+| `SUP-2` | a lint directive that suppresses nothing | safe |
+
+`hirsel-lint explain RULE` prints what a rule reports, why, the before and after, and what it
+deliberately leaves alone. The catalogue in `src/rules.rs` is the only place a rule is
+declared; a test fails if a rule lacks any part of that text or a fixture that expects it.
+
+## Dead code
+
+Reachability is computed per definition over the whole workspace, from roots the manifests
+already state: each package's entry function, every `@test` function, the `pub` items of
+packages with a registry name (a `local/..` package has no consumer outside its workspace),
+and anything a manifest string names. The numbered rules for what uses what are at the top
+of `src/dead.rs`.
+
+Uses are matched by name, never by type, and always generously: `head.name` reaches every
+definition `name` in a module called `head` or in a package `head` names, and the same
+spelling inside a string literal counts too, because templates write Hirsel source. A name
+collision therefore keeps a definition alive. The dead set can miss; it does not invent.
+
+Naming one member of a workspace still analyses the whole workspace and reports only inside
+that member, because the packages that depend on it hold the uses of its `pub` items.
+
+Definitions that only reference each other are all reported in one run, each saying whether
+nothing references it or only unreachable code does. `--fix --maybe` deletes them together.
+`hirsel-lint why NAME` prints the chain of uses from a root that keeps a definition live.
+
+## Fixes
+
+`--fix` applies `safe` fixes: behaviour is preserved and the result still checks. `--maybe`
+adds fixes that are correct by the linter's evidence but change memory, cost or a `pub`
+interface. Fixes are applied in rounds until a round changes nothing. A file a fix would
+leave unparseable is not written and the run exits 2, because that is a bug in a rule.
+
+## Suppression
+
+```hirsel
+// hirsel-lint: allow DEAD-1 -- the deploy script calls it through `hirsel run`
+fn migrate_once() { .. }
+```
+
+A directive on its own line covers the next line of code; after code, its own line. The
+reason is required. A directive that suppresses nothing is reported, and an `allow DEAD-1`
+makes its item a root, so what it calls stays live.
+
+## Output
+
+`--json` prints one document: `findings` in the shape of the compiler's diagnostics
+(`rule`, `message`, `primary`, `causal`, `fixes` as edits with `applicability`), plus `help`,
+per-rule `counts`, and `unparsed`, the files the parser refused and nothing was reported in.
+
+## Building
+
+The parser is the compiler's own: `hirsel-core-syntax`, taken by path from a checkout of
+`hirsel` beside this repository, on the toolchain that checkout pins.
+
+```
+cargo build --release
+cargo test
+```
+
+Fixtures under `tests/fixtures` state their expectation inline: `//~ RULE` on a line means
+exactly that finding is reported there. A finding without an annotation fails, and so does
+an annotation without a finding. `NAME.fixed` is the file after fixes reach a fixed point.
+
+## Adding a rule
+
+A rule earns its place when it has hits in real Hirsel code, when it can be decided without
+guessing, and when the finding can say what to write instead. Add the catalogue entry, a
+fixture with positive and negative cases, and a `.fixed` file if it offers a fix. Before
+marking a fix `safe`, apply it across a real workspace and run `hirsel check` on the result.

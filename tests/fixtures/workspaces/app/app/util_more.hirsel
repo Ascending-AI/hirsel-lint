@@ -1,0 +1,3 @@
+pub fn split_across_files() -> Shape { Shape(side: LIVE_LIMIT) }
+
+fn same_module_helper() {}

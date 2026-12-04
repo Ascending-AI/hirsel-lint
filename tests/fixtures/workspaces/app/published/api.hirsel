@@ -1,0 +1,5 @@
+pub fn stable_interface() { internal_used() }
+
+fn internal_used() {}
+
+fn internal_dead() {} //~ DEAD-1

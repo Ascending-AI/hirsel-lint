@@ -1,0 +1,6 @@
+pkg_v1.Package(
+    name: "example.dev/published",
+    version: "1.0.0",
+    sources: [("api.hirsel", "api")],
+    dependencies: [],
+)

@@ -1,0 +1,4 @@
+@test
+fn checks_only_tested() { util.only_tested() }
+
+fn unused_test_helper() {} //~ DEAD-1

@@ -1,0 +1,7 @@
+@test
+fn tested() { main.only_tested() }
+
+@test
+fn compares() { main.reference() }
+
+fn test_helper() {} //~ DEAD-1

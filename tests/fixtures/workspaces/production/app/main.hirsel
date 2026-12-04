@@ -1,0 +1,12 @@
+pub fn main(out: Stdout) { shipped() }
+
+fn shipped() {}
+
+pub fn only_tested() -> u64 { helper_of_tested() } //~ DEAD-2
+
+fn helper_of_tested() -> u64 { 1 } //~ DEAD-2
+
+// hirsel-lint: allow DEAD-2 -- kept as the reference implementation the tests compare against
+fn reference() -> u64 { 1 }
+
+fn orphan() {} //~ DEAD-1

@@ -1,0 +1,30 @@
+const LIMIT: u64 = 10 //~ LIT-1
+const MASK: u32 = 0xff //~ LIT-1
+const HEX_VALUE: u64 = 0x1f32
+
+fn status(code: u16) -> u16 { code }
+
+fn pick[T](x: T) -> T { x }
+
+fn count(xs: List[u64], n: u64) -> u64 {
+  let mut total: u64 = 0 //~ LIT-1
+  let kept = 3u8
+  if list.len(xs) > 0 { total += 2 } //~ LIT-1, LIT-1
+  for i in 0 .. n { total += xs[2] } //~ LIT-1, LIT-1, OP-1
+  for j in 0u64 .. 4 { total += j } //~ LIT-1
+  let a = status(503) //~ LIT-1
+  let b = pick(7u16)
+  let c = list.get(xs, 1u64)
+  let d = 1u64 + 2 //~ LIT-1
+  let e = total << 3u8
+  let f = "\(7u16)"
+  let g: f64 = 1f64
+  let h: f64 = 1.5 //~ LIT-1
+  let i: i64 = -5 //~ LIT-1
+  let k: u64 = (4 : u64) //~ LIT-1
+  let m = 0u64 == pick(n)
+  let p = fn(x: u64) -> u64 { return 1u64 }
+  total = 0 //~ LIT-1
+  if n == 0 { return 0 } //~ LIT-1, LIT-1
+  match n { 0u64 => 1, _ => total } //~ LIT-1
+}
