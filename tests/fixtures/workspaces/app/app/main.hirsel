@@ -3,6 +3,7 @@ pub fn main(out: Stdout) {
   reached()
   util.split_across_files()
   helpers.math.double(2)
+  native.now_ms(clock)
   let template = "call util.templated() from generated source"
 }
 

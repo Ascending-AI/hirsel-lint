@@ -1,0 +1,8 @@
+// A foreign module: `pub fn` headers only, each implemented in C.
+
+pub fn now_ms(cap: Foreign[main.Clock]) -> u64
+
+pub fn never_called( //~ DEAD-1
+    cap: Foreign[main.Clock],
+    ticks: u64,
+) -> u64 waits

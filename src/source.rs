@@ -17,7 +17,19 @@ pub struct SourceFile {
     pub package: usize,
     pub module: String,
     pub is_test: bool,
+    /// `Foreign` for a module the manifest lists under `foreign`: headers without bodies.
+    pub mode: ParseMode,
     line_starts: Vec<u32>,
+}
+
+/// What the manifest says a file is.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Role {
+    Source,
+    /// A row of `tests.sources`.
+    Test,
+    /// A module listed under `foreign`.
+    Foreign,
 }
 
 impl SourceFile {
@@ -27,10 +39,15 @@ impl SourceFile {
         text: &str,
         package: usize,
         module: String,
-        is_test: bool,
+        role: Role,
         symbols: &mut Symbols,
     ) -> Self {
-        let out = parse(text, ParseMode::Source, symbols);
+        let is_test = role == Role::Test;
+        let mode = match role {
+            Role::Foreign => ParseMode::Foreign,
+            Role::Source | Role::Test => ParseMode::Source,
+        };
+        let out = parse(text, mode, symbols);
         let parse_ok = out.diagnostics.is_empty()
             && out.resource_refusal.is_none()
             && !out.syntax.items.iter().any(|item| item.has_errors);
@@ -60,6 +77,7 @@ impl SourceFile {
             package,
             module,
             is_test,
+            mode,
             line_starts,
         }
     }

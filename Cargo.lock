@@ -82,7 +82,7 @@ source = "git+https://github.com/hirsel-lang/hirsel?tag=v0.4.4-pre#100ed067e82f6
 
 [[package]]
 name = "hirsel-lint"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "hirsel-core-syntax",
  "serde",

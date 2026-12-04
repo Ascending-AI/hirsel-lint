@@ -5,7 +5,11 @@ pkg_v1.Package(
         ("main.hirsel", "main"),
         ("util.hirsel", "util"),
         ("util_more.hirsel", "util"),
+        ("native.hirsel", "native"),
     ],
+    foreign: Some([
+        ("native", Native(symbols: "fx_", thread: None, archives: [])),
+    ]),
     dependencies: [
         ("std", Toolchain(package: "std", major: 1, authority: [])),
         ("helpers", Path(package: "local/lib", major: 1, path: "../lib", authority: [])),

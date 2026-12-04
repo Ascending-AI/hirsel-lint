@@ -12,6 +12,8 @@ pub struct Package {
     pub sources: Vec<(String, String)>,
     /// `(file, module)` rows of `tests.sources`.
     pub tests: Vec<(String, String)>,
+    /// Modules of `foreign`: their files hold only `pub fn` headers (FFI-2).
+    pub foreign: BTreeSet<String>,
     pub entry_module: String,
     pub entry_function: String,
     /// `(alias, package name)` for every dependency that names a package.
@@ -135,6 +137,14 @@ impl Data<'_> {
             && let Some(sources) = self.field(tests, "sources")
         {
             package.tests = self.rows(sources);
+        }
+        if let Some(foreign) = self.field(call, "foreign") {
+            package.foreign = self
+                .children(foreign)
+                .iter()
+                .filter(|row| self.kind(**row) == NodeKind::Tuple)
+                .filter_map(|row| self.string(*self.children(*row).first()?))
+                .collect();
         }
         if let Some(program) = self.field(call, "program") {
             let part = |label: &str| self.field(program, label).and_then(|n| self.string(n));

@@ -1,6 +1,6 @@
 //! The linted program: every source of every package, and the index of what each defines.
 use crate::manifest::{Package, Workspace};
-use crate::source::{SourceFile, child_of_kind, is_numeric_type, kind};
+use crate::source::{Role, SourceFile, child_of_kind, is_numeric_type, kind};
 use hirsel_core_syntax::{Item, NodeKind, Symbols};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -114,13 +114,20 @@ impl Project {
                 let text = std::fs::read_to_string(&path)
                     .map_err(|e| format!("{}: {e}", path.display()))?;
                 let rel = relative(&root, &path);
+                let role = if test {
+                    Role::Test
+                } else if project.packages[package].foreign.contains(&module) {
+                    Role::Foreign
+                } else {
+                    Role::Source
+                };
                 project.files.push(SourceFile::new(
                     path,
                     rel,
                     &text,
                     package,
                     module,
-                    test,
+                    role,
                     &mut symbols,
                 ));
             }
@@ -164,7 +171,7 @@ impl Project {
                 &text,
                 0,
                 module,
-                false,
+                Role::Source,
                 &mut symbols,
             ));
         }

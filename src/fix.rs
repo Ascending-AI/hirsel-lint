@@ -4,7 +4,7 @@
 use crate::diag::{Edit, Finding};
 use crate::project::Project;
 use crate::rules::Applicability;
-use hirsel_core_syntax::{ParseMode, Symbols, parse};
+use hirsel_core_syntax::{Symbols, parse};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
@@ -50,7 +50,7 @@ pub fn apply(project: &Project, findings: &[Finding], maybe: bool) -> Result<App
         for e in taken {
             text.replace_range(e.span.start as usize..e.span.end as usize, &e.text);
         }
-        let out = parse(&text, ParseMode::Source, &mut Symbols::default());
+        let out = parse(&text, file.mode, &mut Symbols::default());
         if !out.diagnostics.is_empty() || out.syntax.items.iter().any(|i| i.has_errors) {
             applied.refused.push(file.rel.clone());
             continue;

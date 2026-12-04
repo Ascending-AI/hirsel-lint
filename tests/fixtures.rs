@@ -184,7 +184,7 @@ fn deleting_dead_code_converges_and_keeps_everything_live() {
     let (project, report, applied) =
         check(std::slice::from_ref(&work), &options, Some(true)).unwrap();
     assert!(applied.refused.is_empty());
-    assert_eq!(applied.fixes, 13);
+    assert_eq!(applied.fixes, 14);
     assert!(report.findings.is_empty(), "{:?}", report.findings);
     assert!(report.unparsed.is_empty());
     let names: BTreeSet<&str> = project.defs.iter().map(|d| d.name.as_str()).collect();
@@ -203,6 +203,7 @@ fn deleting_dead_code_converges_and_keeps_everything_live() {
         "same_module_helper",
         "Shape",
         "LIVE_LIMIT",
+        "now_ms",
     ] {
         assert!(names.contains(live), "`{live}` was deleted");
     }
@@ -217,6 +218,7 @@ fn deleting_dead_code_converges_and_keeps_everything_live() {
         "DEAD_LIMIT",
         "triple",
         "internal_dead",
+        "never_called",
     ] {
         assert!(!names.contains(dead), "`{dead}` survived");
     }

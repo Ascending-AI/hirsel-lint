@@ -75,6 +75,12 @@ A directive on its own line covers the next line of code; after code, its own li
 reason is required. A directive that suppresses nothing is reported, and an `allow DEAD-1`
 makes its item a root, so what it calls stays live.
 
+## Foreign modules
+
+A module the manifest lists under `foreign` holds only `pub fn` headers. It is read as
+such, so a header no Hirsel code calls is reported by `DEAD-1`: the native function behind
+it is unreachable too.
+
 ## Output
 
 `--json` prints one document: `findings` in the shape of the compiler's diagnostics
@@ -91,7 +97,7 @@ nix run github:Ascending-AI/hirsel-lint -- check .
 
 ```nix
 {
-  inputs.hirsel-lint.url = "github:Ascending-AI/hirsel-lint/v0.2.0";
+  inputs.hirsel-lint.url = "github:Ascending-AI/hirsel-lint/v0.2.1";
 
   outputs = { nixpkgs, hirsel-lint, ... }: {
     devShells.x86_64-linux.default = nixpkgs.legacyPackages.x86_64-linux.mkShell {
@@ -102,12 +108,12 @@ nix run github:Ascending-AI/hirsel-lint -- check .
 ```
 
 The flake also exports `overlays.default`, which adds `pkgs.hirsel-lint`. In `devenv.yaml`,
-add `hirsel-lint: { url: github:Ascending-AI/hirsel-lint/v0.2.0 }` under `inputs` and use
+add `hirsel-lint: { url: github:Ascending-AI/hirsel-lint/v0.2.1 }` under `inputs` and use
 `inputs.hirsel-lint.packages.${pkgs.stdenv.hostPlatform.system}.default` in `packages`.
 
 Each [release](https://github.com/Ascending-AI/hirsel-lint/releases) carries a static binary
 for Linux x86_64 and aarch64 and a binary for macOS arm64, each with a SHA-256 file. With
-Cargo: `cargo install --locked --git https://github.com/Ascending-AI/hirsel-lint --tag v0.2.0`.
+Cargo: `cargo install --locked --git https://github.com/Ascending-AI/hirsel-lint --tag v0.2.1`.
 
 ## Building
 
