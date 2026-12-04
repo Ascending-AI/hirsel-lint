@@ -5,9 +5,10 @@ edition = "2024"
 license = "MIT"
 rust-version = "1.99"
 description = "Dead code analysis and idiom lints for Hirsel workspaces."
+repository = "https://github.com/Ascending-AI/hirsel-lint"
 
 [dependencies]
-hirsel-core-syntax = { path = "../hirsel/crates/hirsel-core-syntax", default-features = false }
+hirsel-core-syntax = { git = "https://github.com/hirsel-lang/hirsel", tag = "v0.4.4-pre", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

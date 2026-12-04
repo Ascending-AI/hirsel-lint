@@ -55,6 +55,7 @@ dependencies = [
 [[package]]
 name = "hirsel-core-ids"
 version = "0.1.0"
+source = "git+https://github.com/hirsel-lang/hirsel?tag=v0.4.4-pre#100ed067e82f6dcc842d214f905483d031c6ed02"
 dependencies = [
  "hirsel-intern",
  "libc",
@@ -66,6 +67,7 @@ dependencies = [
 [[package]]
 name = "hirsel-core-syntax"
 version = "0.1.0"
+source = "git+https://github.com/hirsel-lang/hirsel?tag=v0.4.4-pre#100ed067e82f6dcc842d214f905483d031c6ed02"
 dependencies = [
  "hirsel-core-ids",
  "rustc-hash",
@@ -76,6 +78,7 @@ dependencies = [
 [[package]]
 name = "hirsel-intern"
 version = "0.1.0"
+source = "git+https://github.com/hirsel-lang/hirsel?tag=v0.4.4-pre#100ed067e82f6dcc842d214f905483d031c6ed02"
 
 [[package]]
 name = "hirsel-lint"

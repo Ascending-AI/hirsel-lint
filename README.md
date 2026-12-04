@@ -80,15 +80,47 @@ makes its item a root, so what it calls stays live.
 (`rule`, `message`, `primary`, `causal`, `fixes` as edits with `applicability`), plus `help`,
 per-rule `counts`, and `unparsed`, the files the parser refused and nothing was reported in.
 
+## Installing
+
+With Nix, run it without installing or add it to a project:
+
+```
+nix run github:Ascending-AI/hirsel-lint -- check .
+```
+
+```nix
+{
+  inputs.hirsel-lint.url = "github:Ascending-AI/hirsel-lint/v0.1.0";
+
+  outputs = { nixpkgs, hirsel-lint, ... }: {
+    devShells.x86_64-linux.default = nixpkgs.legacyPackages.x86_64-linux.mkShell {
+      packages = [ hirsel-lint.packages.x86_64-linux.default ];
+    };
+  };
+}
+```
+
+The flake also exports `overlays.default`, which adds `pkgs.hirsel-lint`. In `devenv.yaml`,
+add `hirsel-lint: { url: github:Ascending-AI/hirsel-lint/v0.1.0 }` under `inputs` and use
+`inputs.hirsel-lint.packages.${pkgs.stdenv.hostPlatform.system}.default` in `packages`.
+
+Each [release](https://github.com/Ascending-AI/hirsel-lint/releases) carries a static binary
+for Linux x86_64 and aarch64 and a binary for macOS arm64, each with a SHA-256 file. With
+Cargo: `cargo install --locked --git https://github.com/Ascending-AI/hirsel-lint --tag v0.1.0`.
+
 ## Building
 
-The parser is the compiler's own: `hirsel-core-syntax`, taken by path from a checkout of
-`hirsel` beside this repository, on the toolchain that checkout pins.
+The parser is the compiler's own: `hirsel-core-syntax`, pinned in `Cargo.toml` to a release
+tag of `hirsel-lang/hirsel`. `flake.nix` names the same tag and refuses to build when the
+two disagree, so move both together.
 
 ```
 cargo build --release
 cargo test
+nix build
 ```
+
+To release, set `version` in `Cargo.toml`, then tag `vX.Y.Z` and push the tag.
 
 Fixtures under `tests/fixtures` state their expectation inline: `//~ RULE` on a line means
 exactly that finding is reported there. A finding without an annotation fails, and so does
