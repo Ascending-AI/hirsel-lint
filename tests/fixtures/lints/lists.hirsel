@@ -1,0 +1,35 @@
+type Route { method: String, path: String }
+
+fn build(take owned: String, n: u64) -> u64 {
+  let mut names: List[String] = list.new() //~ LIST-1
+  list.push(mut names, "ada")
+  list.push(mut names, take owned)
+  let mut one: List[u64] = list.new() //~ LIST-1
+  list.push(mut one, n + 1)
+  list.push(mut one, list.len(one))
+  let mut raw: Bytes = list.new(); list.push(mut raw, 1u8); list.push(mut raw, 2u8) //~ LIST-1
+  let mut routes: List[Route] = list.new() //~ LIST-1
+  list.push(mut routes, Route(method: "GET", path: "/accounts"))
+  list.push(mut routes, Route(method: "POST", path: "/accounts"))
+  list.push(mut routes, Route(method: "DELETE", path: "/accounts"))
+  let mut noted: List[u64] = list.new() //~ LIST-1
+  // the first is the default
+  list.push(mut noted, 1)
+  let mut explained: List[u64] = list.new() //~ LIST-1
+  list.push(mut explained, 1)
+  // the fallback
+  list.push(mut explained, 2)
+  let mut looped: List[u64] = list.new()
+  for i in 0 .. n { list.push(mut looped, i) }
+  let mut late: List[u64] = list.new()
+  let k = n
+  list.push(mut late, k)
+  let mut other: List[u64] = list.new()
+  list.push(mut late, 3)
+  let mut sized: List[u64] = list.with_capacity(2)
+  list.push(mut sized, 1)
+  let mut mine: Stack = stack.new()
+  stack.push(mut mine, 1)
+  let frozen: List[u64] = list.new()
+  list.len(names) + list.len(other) + list.len(frozen)
+}

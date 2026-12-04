@@ -111,6 +111,26 @@ pub const RULES: &[Rule] = &[
                  charge, which a budget test may observe.",
     },
     Rule {
+        id: "LIST-1",
+        title: "list built by pushing onto `list.new()`",
+        default: true,
+        fix: Some(Applicability::Maybe),
+        what: "`let mut xs: List[T] = list.new()` followed directly by one or more \
+               `list.push(mut xs, e)` statements whose values do not mention `xs`.",
+        why: "Where the expected type is `List[T]`, `[a, b, c]` builds the list (SEM-9): it \
+              reserves once for all its elements, evaluates them left to right and moves each \
+              in. The pushes say the same thing one statement at a time, grow the storage as \
+              they go, and hide the list's contents from a reader of the declaration.",
+        bad: "let mut names: List[String] = list.new()\nlist.push(mut names, \"ada\")\nlist.push(mut names, \"grace\")",
+        good: "let mut names: List[String] = [\"ada\", \"grace\"]",
+        limits: "Only a `let mut` declared as `List[..]` or `Bytes`, and only the pushes before \
+                 the first other statement; pushes in a loop or under a condition are not a \
+                 literal. `mut` is kept, because later code may still change the list. The fix \
+                 is `maybe`: the values are the same, but the list is reserved once at its exact \
+                 size, which changes its capacity and charge. No fix is offered when a comment \
+                 sits among the pushes.",
+    },
+    Rule {
         id: "OP-1",
         title: "assignment that restates its place",
         default: true,

@@ -136,6 +136,7 @@ impl Walk<'_> {
             NodeKind::Group => self.pass(n, expect),
             NodeKind::Unary if matches!(self.op(n), "-" | "~") => self.pass(n, expect),
             NodeKind::Block => {
+                self.pushed_lists(n);
                 let children = self.children(n).to_vec();
                 let last = children.len().saturating_sub(1);
                 for (i, c) in children.into_iter().enumerate() {
@@ -435,6 +436,148 @@ impl Walk<'_> {
         self.out.push(finding);
     }
 
+    /// The single identifier a path or binding is, when it is nothing more.
+    fn name(&self, n: NodeId) -> Option<&str> {
+        match self.file.significant(&self.item, n).as_slice() {
+            [t] if self.file.token(*t).kind == TokenKind::Ident => Some(self.file.token_text(*t)),
+            _ => None,
+        }
+    }
+    /// A call of the core library's `list.NAME`, which no workspace definition can also be.
+    fn core_list_call(&self, n: NodeId, name: &str) -> bool {
+        self.kind(n) == NodeKind::Call
+            && self.children(n).first().is_some_and(|callee| {
+                self.kind(*callee) == NodeKind::Path
+                    && self.file.spelling(&self.item, *callee) == format!("list.{name}")
+            })
+            && self.project.qualified("list", name).next().is_none()
+    }
+    /// The value pushed by the statement `list.push(mut NAME, value)`, when `value` does not
+    /// mention `NAME`: such a value could not be evaluated before the list exists.
+    fn pushed(&self, statement: NodeId, name: &str) -> Option<NodeId> {
+        let &[call] = self.children(statement) else {
+            return None;
+        };
+        if !matches!(
+            self.kind(statement),
+            NodeKind::ExpressionStatement | NodeKind::Discard
+        ) || !self.core_list_call(call, "push")
+        {
+            return None;
+        }
+        let &[_, list, value] = self.children(call) else {
+            return None;
+        };
+        let lent = self.kind(list) == NodeKind::Unary
+            && self.op(list) == "mut"
+            && matches!(self.children(list), &[place] if self.name(place) == Some(name));
+        let plain = !matches!(
+            self.kind(value),
+            NodeKind::LabelledArgument | NodeKind::BytesArgument | NodeKind::StepsArgument
+        );
+        let free = self
+            .file
+            .significant(&self.item, value)
+            .into_iter()
+            .all(|t| self.file.token_text(t) != name);
+        (lent && plain && free).then_some(value)
+    }
+
+    /// LIST-1: `let mut xs: List[T] = list.new()` and the pushes that directly follow it.
+    fn pushed_lists(&mut self, block: NodeId) {
+        let statements = self.children(block).to_vec();
+        for (i, statement) in statements.iter().enumerate() {
+            if self.kind(*statement) != NodeKind::LetMut {
+                continue;
+            }
+            let &[binding, ty, init] = self.children(*statement) else {
+                continue;
+            };
+            let Some(name) = self.name(binding).map(str::to_owned) else {
+                continue;
+            };
+            let list_type = match self.kind(ty) {
+                NodeKind::TypeArguments => self
+                    .children(ty)
+                    .first()
+                    .is_some_and(|head| self.file.spelling(&self.item, *head) == "List"),
+                NodeKind::TypePath => {
+                    self.file.spelling(&self.item, ty) == "Bytes"
+                        && self.project.bare(self.file, "Bytes").next().is_none()
+                }
+                _ => false,
+            };
+            if !list_type || !self.core_list_call(init, "new") || self.children(init).len() != 1 {
+                continue;
+            }
+            let values: Vec<NodeId> = statements[i + 1..]
+                .iter()
+                .map_while(|s| self.pushed(*s, &name))
+                .collect();
+            if values.is_empty() {
+                continue;
+            }
+            let (start, end) = self.file.node_span(&self.item, *statement);
+            let (init_start, init_end) = self.file.node_span(&self.item, init);
+            let (first, _) = self.file.node_span(&self.item, statements[i + 1]);
+            // The last push without its `;`, which goes on separating what follows.
+            let (_, last) = self
+                .file
+                .node_span(&self.item, self.children(statements[i + values.len()])[0]);
+            let texts: Vec<&str> = values
+                .iter()
+                .map(|v| self.file.node_text(&self.item, *v))
+                .collect();
+            let count = values.len();
+            let flat = format!("[{}]", texts.join(", "));
+            let mut finding = Finding::new(
+                "LIST-1",
+                self.index,
+                self.file,
+                start,
+                end,
+                format!(
+                    "`{name}` is an empty list filled by {count} push{} that a list literal states at once",
+                    if count == 1 { "" } else { "es" }
+                ),
+                if flat.len() <= 60 {
+                    format!(
+                        "write `{}{flat}`",
+                        &self.file.text()[start as usize..init_start as usize]
+                    )
+                } else {
+                    format!(
+                        "write the {count} pushed values as one literal `[.., ..]` and delete the pushes"
+                    )
+                },
+            );
+            // A comment closing the declaration's line stays there. Any other comment speaks
+            // of a push and has no place in the literal, so the rewrite is left to the author.
+            let trailing = self
+                .file
+                .tokens()
+                .iter()
+                .find(|t| t.kind.is_trivia() && t.span.start >= end && t.span.end <= first)
+                .filter(|t| self.file.line(t.span.start) == self.file.line(end) && end == init_end)
+                .map(|t| t.span.end);
+            let cut = trailing.unwrap_or(init_end);
+            let clean = !self.file.has_comment(cut.max(end), first);
+            if clean && !self.file.has_comment(start, end) && !self.file.has_comment(first, last) {
+                let line = self.file.line_text(self.file.line(start));
+                let indent = &line[..line.len() - line.trim_start().len()];
+                let literal = wrap(&texts, self.file.column(init_start), indent);
+                finding = finding.with_fix(
+                    Applicability::Maybe,
+                    vec![
+                        edit(self.index, self.file, init_start, init_end, &literal),
+                        edit(self.index, self.file, cut, last, ""),
+                    ],
+                );
+            }
+            self.out.push(finding);
+        }
+    }
+
     /// LIT-1.
     fn literal(&mut self, n: NodeId, expect: Option<Expect>) {
         let (Some(expect), Some(token)) = (expect, self.item.tree.node(n).token) else {
@@ -478,4 +621,31 @@ impl Walk<'_> {
         );
         self.out.push(finding);
     }
+}
+
+/// Widest line the formatter leaves alone.
+const WIDTH: usize = 100;
+
+/// `[a, b, c]` starting at `column`, continued on lines indented past `indent` when it would
+/// run over the line width.
+fn wrap(elements: &[&str], column: usize, indent: &str) -> String {
+    let mut out = String::from("[");
+    let mut at = column;
+    for (i, element) in elements.iter().enumerate() {
+        let last = i + 1 == elements.len();
+        let width = element.chars().count() + 1;
+        if i > 0 && at + 1 + width > WIDTH && !element.contains('\n') {
+            out.push('\n');
+            out.push_str(indent);
+            out.push_str("    ");
+            at = indent.chars().count() + 4;
+        } else if i > 0 {
+            out.push(' ');
+            at += 1;
+        }
+        out.push_str(element);
+        out.push(if last { ']' } else { ',' });
+        at += width;
+    }
+    out
 }

@@ -28,6 +28,7 @@ without a manifest, so the `DEAD` rules do not run on them. Exit status is 0 for
 | `DEAD-3` | a `.hirsel` file no manifest lists | none |
 | `LIT-1` | a numeric type suffix where an expected type already fixes the type | safe |
 | `STR-1` | `string.from("..")` of a literal, which is already a `String` | maybe |
+| `LIST-1` | `list.new()` followed by pushes, which is a list literal `[a, b]` | maybe |
 | `OP-1` | `q = q op e`, which is `q op= e` | safe |
 | `SUP-1` | a lint directive that is malformed or gives no reason | none |
 | `SUP-2` | a lint directive that suppresses nothing | safe |
@@ -90,7 +91,7 @@ nix run github:Ascending-AI/hirsel-lint -- check .
 
 ```nix
 {
-  inputs.hirsel-lint.url = "github:Ascending-AI/hirsel-lint/v0.1.0";
+  inputs.hirsel-lint.url = "github:Ascending-AI/hirsel-lint/v0.2.0";
 
   outputs = { nixpkgs, hirsel-lint, ... }: {
     devShells.x86_64-linux.default = nixpkgs.legacyPackages.x86_64-linux.mkShell {
@@ -101,12 +102,12 @@ nix run github:Ascending-AI/hirsel-lint -- check .
 ```
 
 The flake also exports `overlays.default`, which adds `pkgs.hirsel-lint`. In `devenv.yaml`,
-add `hirsel-lint: { url: github:Ascending-AI/hirsel-lint/v0.1.0 }` under `inputs` and use
+add `hirsel-lint: { url: github:Ascending-AI/hirsel-lint/v0.2.0 }` under `inputs` and use
 `inputs.hirsel-lint.packages.${pkgs.stdenv.hostPlatform.system}.default` in `packages`.
 
 Each [release](https://github.com/Ascending-AI/hirsel-lint/releases) carries a static binary
 for Linux x86_64 and aarch64 and a binary for macOS arm64, each with a SHA-256 file. With
-Cargo: `cargo install --locked --git https://github.com/Ascending-AI/hirsel-lint --tag v0.1.0`.
+Cargo: `cargo install --locked --git https://github.com/Ascending-AI/hirsel-lint --tag v0.2.0`.
 
 ## Building
 
